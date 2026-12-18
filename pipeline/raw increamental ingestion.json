@@ -75,42 +75,6 @@
 				]
 			},
 			{
-				"name": "Lookcdc",
-				"type": "Lookup",
-				"dependsOn": [],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"source": {
-						"type": "JsonSource",
-						"storeSettings": {
-							"type": "AzureBlobFSReadSettings",
-							"recursive": true,
-							"enablePartitionDiscovery": false
-						},
-						"formatSettings": {
-							"type": "JsonReadSettings"
-						}
-					},
-					"dataset": {
-						"referenceName": "json_dynamic",
-						"type": "DatasetReference",
-						"parameters": {
-							"container": "rawdata",
-							"folder": "cdc",
-							"file": "cdc.json"
-						}
-					},
-					"firstRowOnly": false
-				}
-			},
-			{
 				"name": "current",
 				"type": "SetVariable",
 				"dependsOn": [
@@ -213,7 +177,10 @@
 								"scripts": [
 									{
 										"type": "Query",
-										"text": "@concat(\n    'UPDATE dbo.CDC_Control SET last_watermark = ''',\n    string(activity('max_cdc_copy1').output.resultsets[0].rows[0].cdc),\n    ''' WHERE schema_name = ''',\n    pipeline().parameters.schem,\n    ''' AND table_name = ''',\n    pipeline().parameters.table,\n    ''''\n)"
+										"text": {
+											"value": "@concat(\n    'UPDATE dbo.CDC_Control SET last_watermark = ''',\n    string(activity('max_cdc_copy1_copy1').output.resultsets[0].rows[0].cdc),\n    ''' WHERE schema_name = ''',\n    pipeline().parameters.schem,\n    ''' AND table_name = ''',\n    pipeline().parameters.table,\n    ''''\n)",
+											"type": "Expression"
+										}
 									}
 								],
 								"scriptBlockExecutionTimeout": "02:00:00"
@@ -225,14 +192,7 @@
 			{
 				"name": "max_cdc_copy1_copy1",
 				"type": "Script",
-				"dependsOn": [
-					{
-						"activity": "Lookcdc",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
+				"dependsOn": [],
 				"policy": {
 					"timeout": "0.12:00:00",
 					"retry": 0,
