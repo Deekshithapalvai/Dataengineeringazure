@@ -7,12 +7,6 @@
 				"type": "Copy",
 				"dependsOn": [
 					{
-						"activity": "Lookcdc",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					},
-					{
 						"activity": "current",
 						"dependencyConditions": [
 							"Succeeded"
@@ -31,7 +25,7 @@
 					"source": {
 						"type": "AzureSqlSource",
 						"sqlReaderQuery": {
-							"value": "@concat(\n    'SELECT * FROM ',\n    pipeline().parameters.schem,\n    '.',\n    pipeline().parameters.table,\n    ' WHERE ',\n    pipeline().parameters.cdc_col,\n    ' > ''',\n    if(\n        empty(pipeline().parameters.date_from),\n        activity('Lookcdc').output.value[0].cdc,\n        pipeline().parameters.date_from\n    ),\n    ''''\n)",
+							"value": "@concat(\n    'SELECT * FROM ',\n    pipeline().parameters.schem,\n    '.',\n    pipeline().parameters.table,\n    ' WHERE ',\n    pipeline().parameters.cdc_col,\n    ' > ''',\n    pipeline().parameters.date_from,\n    ''' AND ',\n    pipeline().parameters.cdc_col,\n    ' <= ''',\n    string(activity('max_cdc_copy1_copy1').output.resultsets[0].rows[0].cdc),\n    ''''\n)",
 							"type": "Expression"
 						},
 						"queryTimeout": "02:00:00",
@@ -119,7 +113,14 @@
 			{
 				"name": "current",
 				"type": "SetVariable",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "max_cdc_copy1_copy1",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"secureOutput": false,
 					"secureInput": false
@@ -193,7 +194,7 @@
 					],
 					"ifTrueActivities": [
 						{
-							"name": "max_cdc_copy1",
+							"name": "Update_CDC_Watermark",
 							"type": "Script",
 							"dependsOn": [],
 							"policy": {
@@ -212,90 +213,49 @@
 								"scripts": [
 									{
 										"type": "Query",
-										"text": {
-											"value": "SELECT MAX(@{pipeline().parameters.cdc_col}) AS cdc FROM @{pipeline().parameters.schem}.@{pipeline().parameters.table}",
-											"type": "Expression"
-										}
+										"text": "@concat(\n    'UPDATE dbo.CDC_Control SET last_watermark = ''',\n    string(activity('max_cdc_copy1').output.resultsets[0].rows[0].cdc),\n    ''' WHERE schema_name = ''',\n    pipeline().parameters.schem,\n    ''' AND table_name = ''',\n    pipeline().parameters.table,\n    ''''\n)"
 									}
 								],
 								"scriptBlockExecutionTimeout": "02:00:00"
 							}
-						},
-						{
-							"name": "updated_cdc_copy",
-							"type": "Copy",
-							"dependsOn": [
-								{
-									"activity": "max_cdc_copy1",
-									"dependencyConditions": [
-										"Succeeded"
-									]
-								}
-							],
-							"policy": {
-								"timeout": "0.12:00:00",
-								"retry": 0,
-								"retryIntervalInSeconds": 30,
-								"secureOutput": false,
-								"secureInput": false
-							},
-							"userProperties": [],
-							"typeProperties": {
-								"source": {
-									"type": "JsonSource",
-									"additionalColumns": [
-										{
-											"name": "cdc",
-											"value": {
-												"value": "@activity('max_cdc_copy1').output.resultsets[0].rows[0].cdc",
-												"type": "Expression"
-											}
-										}
-									],
-									"storeSettings": {
-										"type": "AzureBlobFSReadSettings",
-										"recursive": true,
-										"enablePartitionDiscovery": false
-									},
-									"formatSettings": {
-										"type": "JsonReadSettings"
-									}
-								},
-								"sink": {
-									"type": "JsonSink",
-									"storeSettings": {
-										"type": "AzureBlobFSWriteSettings"
-									},
-									"formatSettings": {
-										"type": "JsonWriteSettings"
-									}
-								},
-								"enableStaging": false
-							},
-							"inputs": [
-								{
-									"referenceName": "json_dynamic",
-									"type": "DatasetReference",
-									"parameters": {
-										"container": "rawdata",
-										"folder": "cdc",
-										"file": "empty.json"
-									}
-								}
-							],
-							"outputs": [
-								{
-									"referenceName": "json_dynamic",
-									"type": "DatasetReference",
-									"parameters": {
-										"container": "rawdata",
-										"folder": "cdc",
-										"file": "cdc.json"
-									}
-								}
-							]
 						}
 					]
+				}
+			},
+			{
+				"name": "max_cdc_copy1_copy1",
+				"type": "Script",
+				"dependsOn": [
+					{
+						"activity": "Lookcdc",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "challengeprojectlinkedservice",
+					"type": "LinkedServiceReference"
+				},
+				"typeProperties": {
+					"scripts": [
+						{
+							"type": "Query",
+							"text": {
+								"value": "SELECT MAX(@{pipeline().parameters.cdc_col}) AS cdc FROM @{pipeline().parameters.schem}.@{pipeline().parameters.table}",
+								"type": "Expression"
+							}
+						}
+					],
+					"scriptBlockExecutionTimeout": "02:00:00"
 				}
 			}
 		],
