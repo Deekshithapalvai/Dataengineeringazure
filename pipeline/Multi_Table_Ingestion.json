@@ -32,10 +32,51 @@
 				}
 			},
 			{
-				"name": "ForEach1",
+				"name": "ForEach_Tables",
 				"type": "ForEach",
-				"dependsOn": [],
-				"userProperties": []
+				"dependsOn": [
+					{
+						"activity": "Lookup_Table_Metadata",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('Lookup_Table_Metadata').output.value",
+						"type": "Expression"
+					},
+					"isSequential": true,
+					"activities": [
+						{
+							"name": "Execute_Increamental_Load",
+							"type": "ExecutePipeline",
+							"dependsOn": [],
+							"policy": {
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"pipeline": {
+									"referenceName": "raw increamental ingestion",
+									"type": "PipelineReference"
+								},
+								"waitOnCompletion": true,
+								"parameters": {
+									"schem": {
+										"value": "@item().schema_name",
+										"type": "Expression"
+									},
+									"table": "@item().table_name",
+									"cdc_col": "@item().cdc_column",
+									"date_from": "@string(item().last_watermark)"
+								}
+							}
+						}
+					]
+				}
 			}
 		],
 		"annotations": []
