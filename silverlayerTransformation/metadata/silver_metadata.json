@@ -1,0 +1,34 @@
+{
+    "tables": [
+        {
+            "table_name": "DimArtist",
+            "primary_key": "artist_id",
+            "transformation": "dim_artist",
+            "dependencies": {},
+            "enabled": true
+        },
+        {
+            "table_name": "DimDate",
+            "primary_key": "date_key",
+            "transformation": "dim_date",
+            "dependencies": {},
+            "enabled": true
+        },
+        {
+            "table_name": "DimTrack",
+            "primary_key": "track_id",
+            "transformation": "dim_track",
+            "dependencies": {
+                "artist_df": "DimArtist"
+            },
+            "enabled": true
+        },
+        {
+            "table_name": "DimUser",
+            "primary_key": "user_id",
+            "transformation": "dim_user",
+            "dependencies": {},
+            "enabled": true
+        }
+    ]
+}
