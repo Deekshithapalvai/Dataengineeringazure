@@ -31,7 +31,7 @@
 					"source": {
 						"type": "AzureSqlSource",
 						"sqlReaderQuery": {
-							"value": "SELECT * FROM @{pipeline().parameters.schem}.@{pipeline().parameters.table} WHERE @{pipeline().parameters.cdc_col} > '@{activity('Lookcdc').output.value[0].cdc}'",
+							"value": "@concat(\n    'SELECT * FROM ',\n    pipeline().parameters.schem,\n    '.',\n    pipeline().parameters.table,\n    ' WHERE ',\n    pipeline().parameters.cdc_col,\n    ' > ''',\n    if(\n        empty(pipeline().parameters.date_from),\n        activity('Lookcdc').output.value[0].cdc,\n        pipeline().parameters.date_from\n    ),\n    ''''\n)",
 							"type": "Expression"
 						},
 						"queryTimeout": "02:00:00",
@@ -68,7 +68,10 @@
 						"type": "DatasetReference",
 						"parameters": {
 							"container": "rawdata",
-							"folder": "user",
+							"folder": {
+								"value": "@pipeline().parameters.table",
+								"type": "Expression"
+							},
 							"file": {
 								"value": "@concat(pipeline().parameters.table, '_', variables('current'))",
 								"type": "Expression"
@@ -169,7 +172,14 @@
 										"folder": {
 											"value": "@pipeline().parameters.table",
 											"type": "Expression"
-										}
+										},
+										"file": "@concat(pipeline().parameters.table, '_', variables('current'))"
+									}
+								},
+								"logStorageSettings": {
+									"linkedServiceName": {
+										"referenceName": "challengeprojectlakelinkedservice",
+										"type": "LinkedServiceReference"
 									}
 								},
 								"enableLogging": true,
@@ -212,7 +222,7 @@
 							}
 						},
 						{
-							"name": "updated_cdc_copy1",
+							"name": "updated_cdc_copy",
 							"type": "Copy",
 							"dependsOn": [
 								{
@@ -237,7 +247,7 @@
 										{
 											"name": "cdc",
 											"value": {
-												"value": "@activity('max_cdc').output.resultsets[0].rows[0].cdc",
+												"value": "@activity('max_cdc_copy1').output.resultsets[0].rows[0].cdc",
 												"type": "Expression"
 											}
 										}
@@ -297,6 +307,9 @@
 				"type": "string"
 			},
 			"cdc_col": {
+				"type": "string"
+			},
+			"date_from": {
 				"type": "string"
 			}
 		},
