@@ -3,7 +3,30 @@
 .venv/
 venv/
 env/
+# Python
+__pycache__/
+*.pyc
 
+# Virtual environments
+.venv/
+venv/
+
+# Spark generated files
+spark-warehouse/
+metastore_db/
+derby.log
+*.log
+
+# Delta Lake generated data
+silver_delta/
+gold_delta/
+
+# Raw datasets
+rawdata/
+
+# IDE
+.vscode/
+.idea/
 # Python cache
 __pycache__/
 *.py[cod]
