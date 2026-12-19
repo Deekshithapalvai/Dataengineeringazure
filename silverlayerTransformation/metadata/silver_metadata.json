@@ -1,9 +1,11 @@
+
 {
     "tables": [
         {
             "table_name": "DimArtist",
             "primary_key": "artist_id",
             "transformation": "dim_artist",
+            "load_strategy": "upsert",
             "dependencies": {},
             "enabled": true
         },
@@ -11,6 +13,7 @@
             "table_name": "DimDate",
             "primary_key": "date_key",
             "transformation": "dim_date",
+            "load_strategy": "upsert",
             "dependencies": {},
             "enabled": true
         },
@@ -18,6 +21,7 @@
             "table_name": "DimTrack",
             "primary_key": "track_id",
             "transformation": "dim_track",
+            "load_strategy": "upsert",
             "dependencies": {
                 "artist_df": "DimArtist"
             },
@@ -27,7 +31,20 @@
             "table_name": "DimUser",
             "primary_key": "user_id",
             "transformation": "dim_user",
+            "load_strategy": "upsert",
             "dependencies": {},
+            "enabled": true
+        },
+        {
+            "table_name": "FactStream",
+            "primary_key": "stream_id",
+            "transformation": "fact_stream",
+            "load_strategy": "insert_only",
+            "dependencies": {
+                "user_df": "DimUser",
+                "track_df": "DimTrack",
+                "date_df": "DimDate"
+            },
             "enabled": true
         }
     ]

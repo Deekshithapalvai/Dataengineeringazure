@@ -34,3 +34,8 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Raw datasets
+rawdata/
+
+# Gold Delta generated data
+gold_delta/
