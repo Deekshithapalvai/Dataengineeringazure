@@ -1,0 +1,16 @@
+{
+	"name": "challengeprojectdatafactory",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "southindia",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "9e769a3e-581b-4401-9dba-46d6a1f1599b",
+		"tenantId": "e70a1763-d3cb-499f-836d-7bb433010153"
+	}
+}
